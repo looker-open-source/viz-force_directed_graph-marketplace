@@ -231,7 +231,10 @@ const vis: ForceDirectedGraphVisualization = {
     // Catch the rare edge case on DB-next that the config is unset
     const applyDefualtConfig = () => {
       for (let option in this.options) {
-        if (config[option] === undefined) {
+        if (
+          config[option] === undefined &&
+          this.options[option].default !== undefined
+        ) {
           config[option] = this.options[option].default;
         }
       }
