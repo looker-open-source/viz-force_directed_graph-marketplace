@@ -357,8 +357,13 @@ const vis: ForceDirectedGraphVisualization = {
           id: row[config[NODE_1]].value,
           group: row[config[GROUP_1]].value,
           groupType: SOURCE,
-          nodeField: nodeDim.label_short || nodeDim.short,
-          groupField: groupDim.label_short || groupDim.short,
+          nodeField:
+            (nodeDim && (nodeDim.label_short || nodeDim.label || nodeDim.name)) ||
+            "",
+          groupField:
+            (groupDim &&
+              (groupDim.label_short || groupDim.label || groupDim.name)) ||
+            "",
         };
         nodes.push(newnode);
       }
@@ -373,8 +378,13 @@ const vis: ForceDirectedGraphVisualization = {
           id: row[config[NODE_2]].value,
           group: row[config[GROUP_2]].value,
           groupType: TARGET,
-          nodeField: nodeDim.label_short || nodeDim.label,
-          groupField: groupDim.label_short || nodeDim.label,
+          nodeField:
+            (nodeDim && (nodeDim.label_short || nodeDim.label || nodeDim.name)) ||
+            "",
+          groupField:
+            (groupDim &&
+              (groupDim.label_short || groupDim.label || groupDim.name)) ||
+            "",
         };
         nodes.push(newnode);
       }

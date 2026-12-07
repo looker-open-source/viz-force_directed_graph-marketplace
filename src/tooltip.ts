@@ -26,6 +26,37 @@ export function initTooltip(fontSize) {
     .style("font-size", fontSize + "px");
 }
 
+function appendTooltipRow(
+  container: HTMLElement,
+  label: unknown,
+  value: unknown,
+  addLineBreak: boolean
+) {
+  if (addLineBreak) {
+    container.appendChild(document.createElement("br"));
+  }
+  const labelText = label == null ? "" : String(label);
+  container.appendChild(document.createTextNode(`${labelText}: `));
+  const bold = document.createElement("b");
+  bold.textContent = value == null ? "" : String(value);
+  container.appendChild(bold);
+}
+
+function renderTooltipRows(
+  rows: Array<{ label: unknown; value: unknown }>
+) {
+  const tooltip = select("#tooltip");
+  const node = tooltip.node() as HTMLElement | null;
+  if (!node) {
+    return tooltip;
+  }
+  node.textContent = "";
+  rows.forEach((row, index) => {
+    appendTooltipRow(node, row.label, row.value, index > 0);
+  });
+  return tooltip;
+}
+
 export function linkTooltip(
   d: any,
   event: MouseEvent,
@@ -35,37 +66,39 @@ export function linkTooltip(
 ) {
   if (!dragging) {
     let { pageX, pageY } = event;
-    let html = `Source: <b>${d.source.id}</b>`;
+    const rows: Array<{ label: unknown; value: unknown }> = [
+      { label: "Source", value: d.source.id },
+    ];
 
     if (d.source.id !== d.target.id) {
-      html += `<br/ >Target: <b>${d.target.id}</b> `;
+      rows.push({ label: "Target", value: d.target.id });
     }
     if (measure) {
-      html += `<br>${measure.label_short || measure.label}: <b>${SSF(
-        valFormat,
-        d.value
-      )}</b>`;
+      rows.push({
+        label: measure.label_short || measure.label || measure.name || "",
+        value: SSF(valFormat, d.value),
+      });
     }
 
-    select("#tooltip")
+    renderTooltipRows(rows)
       .style("left", pageX - 20 + "px")
       .style("top", pageY - yOffset() + "px")
-      .style("opacity", 1)
-      .html(html);
+      .style("opacity", 1);
   }
 }
 
 export function nodeTooltip(d: any, event: MouseEvent, dragging: boolean) {
   if (!dragging) {
     let { pageX, pageY } = event;
-    let html = `${d.nodeField}: <b>${d.id}</b>`;
+    const rows: Array<{ label: unknown; value: unknown }> = [
+      { label: d.nodeField, value: d.id },
+    ];
     if (d.id !== d.group) {
-      html += `<br/>${d.groupField}: <b>${d.group}</b>`;
+      rows.push({ label: d.groupField, value: d.group });
     }
-    select("#tooltip")
+    renderTooltipRows(rows)
       .style("left", pageX - 15 + "px")
       .style("top", pageY - yOffset() + "px")
-      .html(html)
       .style("opacity", 1);
   }
 }
@@ -101,20 +134,32 @@ export function highlightNeighbors(
 ) {
   if (!dragging) {
     _clear(onHoverLabels, focus);
-    let link_target = selectAll(`line[target="${d.id}"]`);
-    let link_source = selectAll(`line[source="${d.id}"]`);
-    link_target.attr("opacity", 1);
-    link_source.attr("opacity", 1);
-    select(`circle[id="${d.id}"]`).attr("opacity", 1);
-    select(`text[id="${d.id}"]`).attr("opacity", 1);
-    link_target.each((e: any) => {
-      select(`circle[id="${e.source.id}"]`).attr("opacity", 1);
-      select(`text[id="${e.source.id}"]`).attr("opacity", 1);
-    });
-    link_source.each((e: any) => {
-      select(`circle[id="${e.target.id}"]`).attr("opacity", 1);
-      select(`text[id="${e.target.id}"]`).attr("opacity", 1);
-    });
+    const targetId = d.id;
+    const neighborIds = new Set<any>([targetId]);
+
+    selectAll("line")
+      .filter((l: any) => {
+        if (!l || !l.source || !l.target) {
+          return false;
+        }
+        if (l.target.id === targetId) {
+          neighborIds.add(l.source.id);
+          return true;
+        }
+        if (l.source.id === targetId) {
+          neighborIds.add(l.target.id);
+          return true;
+        }
+        return false;
+      })
+      .attr("opacity", 1);
+
+    selectAll("circle")
+      .filter((n: any) => Boolean(n && neighborIds.has(n.id)))
+      .attr("opacity", 1);
+    selectAll("text")
+      .filter((n: any) => Boolean(n && neighborIds.has(n.id)))
+      .attr("opacity", 1);
   }
 }
 
@@ -129,5 +174,6 @@ export function clearHighlight(onHoverLabels) {
 }
 
 function yOffset() {
-  return parseInt(select("#tooltip").style("height"), 10) + yPadding;
+  const height = parseInt(select("#tooltip").style("height"), 10);
+  return (isNaN(height) ? 0 : height) + yPadding;
 }
