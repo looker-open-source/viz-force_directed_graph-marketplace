@@ -35,8 +35,10 @@ function appendTooltipRow(
   if (addLineBreak) {
     container.appendChild(document.createElement("br"));
   }
-  const labelText = label == null ? "" : String(label);
-  container.appendChild(document.createTextNode(`${labelText}: `));
+  const labelText = label == null ? "" : String(label).trim();
+  if (labelText) {
+    container.appendChild(document.createTextNode(`${labelText}: `));
+  }
   const bold = document.createElement("b");
   bold.textContent = value == null ? "" : String(value);
   container.appendChild(bold);
