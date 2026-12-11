@@ -5,7 +5,7 @@
 
 import * as d3 from "d3";
 import isEqual from "lodash.isequal";
-import { handleErrors } from "./utils";
+import { handleErrors, parseColorRange } from "./utils";
 import {
   nodeTooltip,
   linkTooltip,
@@ -231,16 +231,17 @@ const vis: ForceDirectedGraphVisualization = {
     // Catch the rare edge case on DB-next that the config is unset
     const applyDefualtConfig = () => {
       for (let option in this.options) {
-        if (config[option] === undefined) {
+        if (
+          config[option] === undefined &&
+          this.options[option].default !== undefined
+        ) {
           config[option] = this.options[option].default;
         }
       }
     };
 
 
-    if (config.color_range === undefined) {
-      applyDefualtConfig();
-    }
+    applyDefualtConfig();
 
     this.svg.selectAll("*").remove();
 
@@ -325,10 +326,10 @@ const vis: ForceDirectedGraphVisualization = {
     };
 
     const colorScale = d3.scaleOrdinal();
-    var color = colorScale.range(d3.schemeCategory10);
-    if (config.color_range != null) {
-      color = colorScale.range(config.color_range);
-    }
+    const parsedColors = parseColorRange(config.color_range);
+    const color = colorScale.range(
+      parsedColors.length > 0 ? parsedColors : d3.schemeCategory10
+    );
 
     var nodes_unique = [];
     var groups_unique = [];
@@ -356,8 +357,13 @@ const vis: ForceDirectedGraphVisualization = {
           id: row[config[NODE_1]].value,
           group: row[config[GROUP_1]].value,
           groupType: SOURCE,
-          nodeField: nodeDim.label_short || nodeDim.short,
-          groupField: groupDim.label_short || groupDim.short,
+          nodeField:
+            (nodeDim && (nodeDim.label_short || nodeDim.label || nodeDim.name)) ||
+            "",
+          groupField:
+            (groupDim &&
+              (groupDim.label_short || groupDim.label || groupDim.name)) ||
+            "",
         };
         nodes.push(newnode);
       }
@@ -372,8 +378,13 @@ const vis: ForceDirectedGraphVisualization = {
           id: row[config[NODE_2]].value,
           group: row[config[GROUP_2]].value,
           groupType: TARGET,
-          nodeField: nodeDim.label_short || nodeDim.label,
-          groupField: groupDim.label_short || nodeDim.label,
+          nodeField:
+            (nodeDim && (nodeDim.label_short || nodeDim.label || nodeDim.name)) ||
+            "",
+          groupField:
+            (groupDim &&
+              (groupDim.label_short || groupDim.label || groupDim.name)) ||
+            "",
         };
         nodes.push(newnode);
       }
@@ -391,6 +402,7 @@ const vis: ForceDirectedGraphVisualization = {
         message: "Check for null values in either the start or end nodes.",
       });
       done();
+      return;
     }
 
     var manybody = d3.forceManyBody();
