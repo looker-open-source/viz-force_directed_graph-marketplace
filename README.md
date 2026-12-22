@@ -104,9 +104,9 @@ Additionally, there is an option to "Focus on Hover" which will highlight the ho
     yarn watch
     ```
 
-    Your compiled code can be found in this directory.
+    Your compiled code can be found in `dist/bundle.js`.
 
-**`./force-directed.js`**: This visualization's minified distribution file.
+**`dist/bundle.js`**: This visualization's minified distribution file.
 
 **`manifest.lkml`**: Looker's external dependencies configuration file. The visualization object is defined here.
 
