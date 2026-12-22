@@ -57,7 +57,7 @@ var webpackConfig = {
   output: {
     hashFunction: 'sha256',
     filename: "bundle.js",
-    path: path.join(path.resolve(__dirname), "/dist"),
+    path: path.resolve(__dirname, "dist"),
     library: "[name]",
     libraryTarget: "umd",
   },
